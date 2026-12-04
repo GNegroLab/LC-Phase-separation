@@ -1,0 +1,67 @@
+Source: /home/s2679833/SH-project/sims-26-11-15/slab_phases_3D/results_retry1/Qrho_3D.c
+Compiled: Nov 16 2026 07:42:26
+Parameters at the start of time stepping.
+argv[0] = /home/s2679833/SH-project/sims-26-11-15/slab_phases_3D/results_retry1/simulation_64_64_64
+argv[1] = 0.9
+argv[2] = 1.9
+argv[3] = 0.01
+argv[4] = 0.01
+argv[5] = 0.0
+argv[6] = 24
+argv[7] = 10000
+argv[8] = 500
+
+Grid and time stepping
+Lx = 64
+Ly = 64
+Lz = 64
+Nmax = 10000
+stepskip = 500
+dt = 1
+movie = 0
+seed = 24
+
+Binary fluid
+phi0 = 0.90000000000000002
+alpha2phi = 0.01
+alpha4phi = 0
+Kphi = 0.01
+M = 1
+radius = 40
+noisestrength = 0
+
+Nematic order and coupling
+Abulk = 0.25
+L1 = 0.01
+W = 0
+gamma0 = 1.8999999999999999
+delta = 1
+G = 1
+xi = 0.69999999999999996
+zeta = 0
+w1 = 0
+beta = 0
+
+Hydrodynamics and boundaries
+phivr = 1
+tau1 = 2.5
+densityinit = 2
+temperature = 0.3333333
+bodyforce = 0
+friction = 0
+vwtp = 0
+vwbt = 0
+BC = 0
+FIXEDBC = 0
+angztop = 0
+angzbot = 0
+angxytop = 90
+angxybot = 90
+
+Initial-condition switches
+DROPLET = 0
+SPINODAL = 0
+TWIST = 0
+WAVE = 0
+READFROMFILE = 0
+PERTURBED = 0

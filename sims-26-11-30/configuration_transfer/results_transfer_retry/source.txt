@@ -1,0 +1,2 @@
+/home/s2679833/SH-project/sims-26-11-21/kphi_vs_L1/results_64_3m_retry2
+Timestep 3000000

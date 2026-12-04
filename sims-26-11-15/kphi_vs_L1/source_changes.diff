@@ -1,0 +1,41 @@
+--- last_week_copy
+
++++ Qrho_kphivsL1.c
+
+@@ -19,11 +19,11 @@
+
+  */
+ 
+ /* program parameters */
+-#define Lx 64
+-#define Ly 64 // 100 //96
++#define Lx 256
++#define Ly 256
+ #define Lz 1 // 100 //96				/*32*/ /*240*/ /*100*/
+-int Nmax = 500000; /* optional argv[4] */
+-int stepskip = 2500; /* optional argv[5] */
++int Nmax = 1000000; /* optional argv[4] */
++int stepskip = 50000; /* optional argv[5] */
+ #define tau1 2.5			/* 2.5 proportional to viscosity */
+ #define dt 1.0
+ #define densityinit 2.0			/* initial value for the density everywhere */
+@@ -379,7 +379,7 @@
+
+ 	/*input pars*/
+ 	/* phi0 and gamma0 retain their fixed values declared above. */
+ 	if (argc < 3 || argc > 6) {
+-	    fprintf(stderr, "Usage: %s L1 kphi [seed=1 [steps=500000 [save_every=2500]]]\n", argv[0]);
++	    fprintf(stderr, "Usage: %s L1 kphi [seed=24 [steps=1000000 [save_every=50000]]]\n", argv[0]);
+ 	    return EXIT_FAILURE;
+ 	}
+ 	if (!parse_nonnegative_double(argv[1], &L1) ||
+@@ -388,7 +388,7 @@
+
+ 	    return EXIT_FAILURE;
+ 	}
+ 	movie = 0;
+-	seed = 1;
++	seed = 24;
+ 	if (argc >= 4 && !parse_nonnegative_int(argv[3], &seed)) {
+ 	    fprintf(stderr, "seed must be an integer from 0 to %d.\n", INT_MAX);
+ 	    return EXIT_FAILURE;

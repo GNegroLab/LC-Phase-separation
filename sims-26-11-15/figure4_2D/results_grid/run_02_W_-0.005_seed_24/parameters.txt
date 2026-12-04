@@ -1,0 +1,67 @@
+Source: /home/s2679833/SH-project/sims-26-11-15/figure4_2D/results_grid/Qrho.c
+Compiled: Nov 15 2026 22:33:45
+Parameters at the start of time stepping.
+argv[0] = ../simulation
+argv[1] = 1.0
+argv[2] = 2.0
+argv[3] = 0.01
+argv[4] = 0.01
+argv[5] = -0.005
+argv[6] = 24
+argv[7] = 2000
+argv[8] = 200
+
+Grid and time stepping
+Lx = 256
+Ly = 256
+Lz = 1
+Nmax = 2000
+stepskip = 200
+dt = 1
+movie = 0
+seed = 24
+
+Binary fluid
+phi0 = 1
+alpha2phi = 0.01
+alpha4phi = 0
+Kphi = 0.01
+M = 1
+radius = 40
+noisestrength = 0
+
+Nematic order and coupling
+Abulk = 0.25
+L1 = 0.01
+W = -0.0050000000000000001
+gamma0 = 2
+delta = 1
+G = 1
+xi = 0.69999999999999996
+zeta = 0
+w1 = 0
+beta = 0
+
+Hydrodynamics and boundaries
+phivr = 1
+tau1 = 2.5
+densityinit = 2
+temperature = 0.3333333
+bodyforce = 0
+friction = 0
+vwtp = 0
+vwbt = 0
+BC = 0
+FIXEDBC = 0
+angztop = 0
+angzbot = 0
+angxytop = 90
+angxybot = 90
+
+Initial-condition switches
+DROPLET = 0
+SPINODAL = 0
+TWIST = 0
+WAVE = 0
+READFROMFILE = 0
+PERTURBED = 0

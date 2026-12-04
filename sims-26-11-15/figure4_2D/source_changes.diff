@@ -1,0 +1,16 @@
+--- runnable-sims-26-11-08\figure4_2D\Qrho.c
+
++++ Qrho.c
+
+@@ -19,8 +19,8 @@
+
+  */
+ 
+ /* program parameters */
+-#define Lx 128
+-#define Ly 128
++#define Lx 256
++#define Ly 256
+ #define Lz 1 // 100 //96				/*32*/ /*240*/ /*100*/
+ int Nmax = 100000;
+ int stepskip = 1000;

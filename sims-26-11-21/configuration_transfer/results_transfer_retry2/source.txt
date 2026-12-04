@@ -1,0 +1,2 @@
+/home/s2679833/SH-project/sims-26-11-15/kphi_vs_L1/results_256_retry1
+Timestep 1000000

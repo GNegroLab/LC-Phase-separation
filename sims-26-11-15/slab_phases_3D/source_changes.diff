@@ -1,0 +1,158 @@
+--- main-code/Qrho_3D.c
+
++++ slab_phases_3D/Qrho_3D.c
+
+@@ -4,6 +4,8 @@
+
+ #include <stdio.h>
+ #include <stdlib.h>
+ #include <string.h>
++#include <errno.h>
++#include <limits.h>
+ 
+ /* useful constants */
+ #define Pi 3.141592653589793
+@@ -17,11 +19,17 @@
+
+  */
+ 
+ /* program parameters */
+-#define Lx 50
+-#define Ly 50 // 100 //96
+-#define Lz 10 // 100 //96				/*32*/ /*240*/ /*100*/
+-#define Nmax 100000			/*2000000*/ /* total number of iterations */
+-#define stepskip 100			/*2500*/ /* output graphics every stepskip steps */
++#ifndef Lx
++#define Lx 64
++#endif
++#ifndef Ly
++#define Ly 64
++#endif
++#ifndef Lz
++#define Lz 64
++#endif
++int Nmax = 1000000;
++int stepskip = 5000;
+ #define tau1 2.5			/* 2.5 proportional to viscosity */
+ #define dt 1.0
+ #define densityinit 2.0			/* initial value for the density everywhere */
+@@ -120,7 +128,7 @@
+
+ /* binary fluid parameters */
+ #define alpha2phi 0.01 //0.07
+ #define alpha4phi 0.00 //0.07
+-#define Kphi 0.00 // 0.01 // 0.14
++double Kphi = 0.01;
+ //double alpha4phi;
+ //double Kphi;
+ 
+@@ -334,6 +342,26 @@
+
+     return 0;
+ }
+ 
++/* Simulation input arguments. */
++static int read_double(const char *text, double *value)
++{
++    char *end;
++    errno = 0;
++    *value = strtod(text, &end);
++    return end != text && *end == '\0' && errno == 0 && isfinite(*value);
++}
++
++static int read_int(const char *text, int *value)
++{
++    char *end;
++    errno = 0;
++    long number = strtol(text, &end, 10);
++    if (end == text || *end != '\0' || errno || number < 0 || number >= INT_MAX)
++        return 0;
++    *value = (int)number;
++    return 1;
++}
++
+ int main(int argc, char** argv)
+ {
+ 	int i, j, k, l;
+@@ -354,10 +382,18 @@
+
+ 	friction = 0.0; //0.01;
+ 
+ 	/*input pars*/
+-	phi0 = atof(argv[1]);
+-	gamma0 = atof(argv[2]);
+-	movie = atoi(argv[6]);
+-	seed = atoi(argv[7]);
++    if (argc != 9 ||
++        !read_double(argv[1], &phi0) || !read_double(argv[2], &gamma0) ||
++        !read_double(argv[3], &L1) || !read_double(argv[4], &Kphi) ||
++        !read_double(argv[5], &W) || !read_int(argv[6], &seed) ||
++        !read_int(argv[7], &Nmax) || !read_int(argv[8], &stepskip) ||
++        phi0 < 0 || L1 < 0 || Kphi < 0 || Nmax < 1 || stepskip < 1 ||
++        Nmax % stepskip != 0) {
++        fprintf(stderr, "Usage: %s phi0 gamma0 L1 kphi W seed steps save_every\n", argv[0]);
++        fprintf(stderr, "Use finite parameters and positive steps divisible by save_every.\n");
++        return EXIT_FAILURE;
++    }
++    movie = 0; /* Keep one text snapshot; numbered VTKs are unchanged. */
+ 	/*input pars*/
+ 	
+ 	double tol = 1.0E-12;
+@@ -471,54 +507,8 @@
+
+ 		Q_function();							/* find molecular field */
+ 		updateQ0(Qxx, Qxy, Qxz, Qyy, Qyz, Qxxold, Qxyold, Qxzold, Qyyold, Qyzold);			/* find Q primed */
+ 
+-		/* below to ensure 2D */
+-		for (i = 0; i < Lx; i++) {
+-		  for (j = 0; j < Ly; j++) {
+-		    for (k = 0; k < Lz; k++) {
+-		      Qxxl=Qxx[i][j][k];
+-		      Qxyl=Qxy[i][j][k];
+-		      Qyyl=Qyy[i][j][k];
+-		      Qxzl=Qxz[i][j][k];
+-		      Qyzl=Qyz[i][j][k];
+-	      
+-		      Qzzl=-Qxx[i][j][k]-Qyy[i][j][k];
+-		      
+-		      Qsqxx=Qxxl+Qyyl;
+-		      Qsqzz=Qsqxx*Qsqxx+Qxzl*Qxzl+Qyzl*Qyzl;
+-		      Qsqxy=Qxyl*Qsqxx+Qxzl*Qyzl;
+-		      Qsqxz=Qxxl*Qxzl-Qxzl*Qsqxx+Qxyl*Qyzl;
+-		      Qsqyz=Qxyl*Qxzl-Qyzl*Qsqxx+Qyyl*Qyzl;
+-		      Qsqxx=Qxxl*Qxxl+Qxyl*Qxyl+Qxzl*Qxzl;
+-		      Qsqyy=Qyyl*Qyyl+Qxyl*Qxyl+Qyzl*Qyzl;
+-		      TrQ2=Qsqxx+Qsqyy+Qsqzz;
+-		      
+-		      qorder=sqrt(TrQ2*3.0/2.0);
+-				
+-		      Qxz[i][j][k]=0.0;
+-		      Qyz[i][j][k]=0.0;
+-		      deltaQ=-Qxx[i][j][k]-Qyy[i][j][k]+qorder*1.0/3.0;
+-		      Qxx[i][j][k]+=deltaQ/2.0;
+-		      Qyy[i][j][k]+=deltaQ/2.0;
+-		
+-		      /*Qxz[i][j][k]=0.0;
+-		      Qxy[i][j][k]=0.0;
+-		      deltaQ=Qxx[i][j][k]+qorder*1.0/3.0;
+-		      Qxx[i][j][k]-=deltaQ;
+-		      Qyy[i][j][k]+=deltaQ/2.0;*/
+-
+-		      /*Qxy[i][j][k]=0.0;
+-		      Qyz[i][j][k]=0.0;
+-		      deltaQ=Qyy[i][j][k]+qorder*1.0/3.0;
+-		      Qxx[i][j][k]+=deltaQ/2.0;
+-		      Qyy[i][j][k]-=deltaQ;*/
+-
+-
+-		    }
+-		  }
+-		}
+- 
+-		
+-		
++		/* The xy-plane projection is omitted for unrestricted 3D Q dynamics. */
++
+ 		/* corrector */
+ 		//P_function();							/* find h primed */
+ 		//updateP(Px, Py, Pz, Pxold, Pyold, Pzold);			/* find P */
