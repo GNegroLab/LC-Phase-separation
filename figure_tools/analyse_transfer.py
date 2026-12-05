@@ -1,4 +1,4 @@
-"""Rebuild transfer metrics and two paired energy figures from saved fields."""
+"""Plot transfer metrics, energy or final compositions from saved fields."""
 import argparse
 import csv
 from pathlib import Path
@@ -9,6 +9,9 @@ import matplotlib.pyplot as plt
 import numpy as np
 from free_energy import free_energy, read_parameters, read_vtk
 from plot_L1_kphi_variance import morphology, cluster_sizes, plateau
+from plot_phi_grid import (PHI_CMAP, PHI_NORM, Q_CMAP, Q_NORM, ScalarMappable,
+                           draw_plane, grid_director_settings, read_fields, style)
+
 CASES = {"A": (.01, .01), "B": (.001, .001), "C": (.001, .02)}
 TRANSFERS = (("A", "B"), ("B", "A"), ("C", "A"), ("C", "B"))
 BRANCHES = tuple((case, case) for case in CASES) + TRANSFERS
@@ -39,6 +42,36 @@ def measure(folder, destination, transfer_step):
     return rows
 
 
+def save_plot(fig, out, name, pdf):
+    for suffix in (("png", "pdf") if pdf else ("png",)):
+        fig.savefig(out / f"{name}.{suffix}", dpi=220)
+    plt.close(fig)
+
+
+def plot_compositions(results, out, *, pdf=False):
+    style()
+    fig, axes = plt.subplots(len(CASES), len(CASES), figsize=(8.4, 7.6), layout="constrained")
+    for row, src in enumerate(CASES):
+        for col, dst in enumerate(CASES):
+            ax = axes[row, col]
+            if (src, dst) not in BRANCHES:
+                ax.set_visible(False)
+                continue
+            folder = results / f"{src}_to_{dst}"
+            step = int(read_parameters(folder / "parameters.txt")["Nmax"])
+            fields = read_fields(folder / f"Qtensor.{step}.vtk", "phi", "director", "d_emax")
+            phi = fields["phi"][0]
+            points, length = grid_director_settings(phi.shape[1])
+            draw_plane(ax, phi, fields["director"][0], 1.5 * fields["d_emax"][0],
+                       points=points, length=length)
+            ax.set_title(f"{src} to {dst}")
+    fig.colorbar(ScalarMappable(norm=PHI_NORM, cmap=PHI_CMAP), ax=axes,
+                 ticks=[0, .5, 1, 1.5, 2], label=r"Composition, $\phi$", shrink=.75)
+    fig.colorbar(ScalarMappable(norm=Q_NORM, cmap=Q_CMAP), ax=axes,
+                 ticks=[0, .2, .4, .6, .8], label=r"Nematic order, $q$", shrink=.75)
+    save_plot(fig, out, "transfer_compositions", pdf)
+
+
 def plot_pair(out, routes, references, metrics, name, transfer_step, *, pdf=False):
     fig, axes = plt.subplots(1, 2, figsize=(12.8, 4.7))
     fig.subplots_adjust(left=.09, right=.98, bottom=.25, top=.9, wspace=.34)
@@ -65,19 +98,23 @@ def plot_pair(out, routes, references, metrics, name, transfer_step, *, pdf=Fals
     handles, labels = axes[0].get_legend_handles_labels()
     fig.legend(handles, labels, loc="lower center", bbox_to_anchor=(.5, .015), ncol=2,
                frameon=False, fontsize=9)
-    for suffix in (("png", "pdf") if pdf else ("png",)):
-        fig.savefig(out / f"{name}.{suffix}", dpi=220)
-    plt.close(fig)
+    save_plot(fig, out, name, pdf)
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("results", type=Path)
     parser.add_argument("--output", type=Path, default=Path("analysis"))
+    parser.add_argument("--compositions-only", action="store_true", help="Plot the final transfer compositions")
     parser.add_argument("--pdf", action="store_true", help="Also export PDF")
     args = parser.parse_args()
     out = args.output
     out.mkdir(parents=True, exist_ok=True)
+    if args.compositions_only:
+        plot_compositions(args.results, out, pdf=args.pdf)
+        print(f"Saved transfer compositions in {out.resolve()}")
+        return
+
     references = {key: np.loadtxt(args.results / f"reference_{key}.txt", delimiter="\t", skiprows=1)
                   for key in CASES}
     transfer_step, = {int(trace[-1, 0]) for trace in references.values()}

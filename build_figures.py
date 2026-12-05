@@ -11,8 +11,6 @@ ROOT = Path(__file__).resolve().parent
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(ROOT / "figure_tools"))
 
-import interface_profile as fit
-import sweep_figures
 from free_energy import free_energy, read_parameters
 from plot_phi_grid import (PHI_CMAP, PHI_NORM, Q_CMAP, Q_NORM, ScalarMappable,
                            composition_grid, draw_plane, grid_runs, plt, read_fields, style)
@@ -109,10 +107,12 @@ def transfer_figure(root, out):
     legend_ax = energy_group.add_subplot(energy_grid[2])
     legend_ax.set_axis_off()
     legend_ax.legend(handles, labels, loc="center", ncol=2, fontsize=9, frameon=False)
-    save(fig, out, "figure_06_transfer")
+    save(fig, out, "figure_07_transfer")
 
 
 def interface(root, out):
+    import interface_profile as fit
+
     fig, axes = plt.subplots(1, 3, figsize=(13.8, 4.2), layout="constrained",
                              gridspec_kw={"width_ratios": [1, 1.22, 1.08]})
     a, b, c = axes
@@ -161,7 +161,7 @@ def interface(root, out):
     c.legend(loc="upper left", fontsize=9)
     for ax, label in zip(axes, "abc"):
         panel(ax, label)
-    save(fig, out, "figure_01_interface")
+    save(fig, out, "figure_02_interface")
 
     fig, ax = plt.subplots(figsize=(7.2, 3.9), layout="constrained")
     ax.axhline(0, color="#697789", linestyle="--", linewidth=1)
@@ -171,7 +171,7 @@ def interface(root, out):
     ax.set(xlabel=r"$k_\phi$ (lattice units)",
            ylabel=r"Residual, $L^2-mk_\phi$ (cells$^2$)")
     ax.set_xticks(k, labels=[f"{value:g}" for value in k])
-    save(fig, out, "figure_A8_interface_residuals")
+    save(fig, out, "figure_09_interface_residuals")
     print(f"Interface slope {slope:.6f}; continuum slope {2/.006:.6f}")
 
 
@@ -205,7 +205,7 @@ def phase_baseline(root, out):
                   projection_exponent=.5, max_length=2)
         ax.set_title(f"({letter})  {phase.capitalize()}", loc="left")
     map_bars(fig, axes)
-    save(fig, out, "figure_00_phase_baseline_rescaled")
+    save(fig, out, "figure_01_three_phases")
 
 
 def anchoring(root, out):
@@ -223,7 +223,7 @@ def anchoring(root, out):
         ax.set_title(rf"({letter})  $W={w:g}$", loc="left")
     fig.colorbar(im, ax=axes, label=r"Composition, $\phi$", shrink=.8,
                  ticks=[.4, .8, 1.2, 1.6], extend="both")
-    save(fig, out, "figure_A1_anchoring")
+    save(fig, out, "figure_13_anchoring")
 
 
 def energy_history(paths, selected):
@@ -240,15 +240,17 @@ def energy_history(paths, selected):
 
 
 def refined_figures(results, out):
+    import sweep_figures
+
     xs, ys, paths, _ = grid_runs(results, 3_000_000)
     maps, profiles, metrics, _ = sweep_figures.measure(paths, raw_spectrum=True)
-    save(composition_grid(xs, ys, paths, points=300, length=4), out, "figure_02_morphology-latest")
+    save(composition_grid(xs, ys, paths, points=300, length=4), out, "figure_03_main_grid")
     sweep_figures.FOURIER_ROW = .004
     spectrum = sweep_figures.fourier_row(xs, maps, profiles, metrics)
     spectrum.suptitle(r"$k_\phi=0.004$", weight="bold")
-    save(spectrum, out, "figure_03_fourier")
-    save(sweep_figures.metrics_lines(xs, metrics, domain_sizes=True), out, "figure_04_domain_sizes")
-    save(sweep_figures.fourier_grid(xs, ys, maps), out, "appendix_fourier_grid")
+    save(spectrum, out, "figure_04_fourier")
+    save(sweep_figures.metrics_lines(xs, metrics, domain_sizes=True), out, "figure_05_domain_sizes")
+    save(sweep_figures.fourier_grid(xs, ys, maps), out, "figure_10_fourier_grid")
 
     history = energy_history(paths, SELECTED_64)
     ranges = []
@@ -258,33 +260,37 @@ def refined_figures(results, out):
         ranges.append(max(late) - min(late))
     largest = max(ranges)
     scale = 10. ** -math.floor(math.log10(largest)) if largest else 1e10
-    energy(history, out, "figure_05_energy", SELECTED_64, scale, 2_750_000)
+    energy(history, out, "figure_06_energy", SELECTED_64, scale, 2_750_000)
 
 
 def earlier_sweeps(sweep64, sweep256, out):
     for results, step, points, length, name in (
-        (sweep64, 3_000_000, 300, 4, "figure_02_morphology"),
-        (sweep256, 1_000_000, 750, 10, "figure_A4_morphology_256"),
+        (sweep64, 3_000_000, 300, 4, "figure_11a_morphology_64"),
+        (sweep256, 1_000_000, 750, 10, "figure_11b_morphology_256"),
     ):
         xs, ys, paths, _ = grid_runs(results, step)
         save(composition_grid(xs, ys, paths, points=points, length=length), out, name)
-    energy(energy_history(paths, SELECTED_256), out, "figure_A7_energy_256",
+    energy(energy_history(paths, SELECTED_256), out, "figure_11c_energy_256",
            SELECTED_256, 1e6, 750_000)
 
 
 def coexistence_midplanes(root, out):
     heights = (1, 4, 16, 32)
-    fig, axes = plt.subplots(1, len(heights), figsize=(12.3, 3.5),
-                             layout="constrained")
-    for ax, h in zip(axes, heights):
+    fig, axes = plt.subplots(1, len(heights), figsize=(12.3, 3.41),
+                             squeeze=False, layout="constrained")
+    for ax, h in zip(axes.flat, heights):
         folder, = root.glob(f"run_*_coexistence_H_{h}")
         fields = read_fields(folder / "Qtensor.10000.vtk", "phi", "director", "d_emax")
         z = h // 2
         draw_plane(ax, fields["phi"][z], fields["director"][z],
-                   1.5 * fields["d_emax"][z], points=250, length=4)
-        ax.set_title(f"H = {h}, z = {z}")
-    map_bars(fig, axes)
-    save(fig, out, "coexistence_midplanes_10000")
+                   1.5 * fields["d_emax"][z], points=600, length=6,
+                   projection_exponent=.5, max_length=2)
+        ax.set_title(rf"$H={h}$, $z={z}$")
+    fig.colorbar(ScalarMappable(norm=PHI_NORM, cmap=PHI_CMAP), ax=axes,
+                 ticks=[0, .5, 1, 1.5, 2], label=r"Composition, $\phi$", shrink=.75)
+    fig.colorbar(ScalarMappable(norm=Q_NORM, cmap=Q_CMAP), ax=axes,
+                 ticks=[0, .2, .4, .6, .8], label=r"Nematic order, $q$", shrink=.75)
+    save(fig, out, "figure_08_coexistence_midplanes")
 
 
 def anomaly_figures(sweep, out):
@@ -296,7 +302,7 @@ def anomaly_figures(sweep, out):
             print(f"{name} records seed {seed}; plotting the archived field.", flush=True)
         fig = composition_grid(xs, ys, paths, points=750, length=10)
         fig.suptitle(f"Recorded seed: {seed}")
-        save(fig, out, f"figure_A8{marker}_anomaly")
+        save(fig, out, f"figure_12{marker}_anomaly")
 
 
 def main():
@@ -304,6 +310,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output", type=Path, default=ROOT / "figures")
     parser.add_argument("--dpi", type=int, default=300)
+    parser.add_argument("--midplanes-only", action="store_true", help="Build only the coexistence midplane figure")
     args = parser.parse_args()
     DPI = args.dpi
     out = args.output.resolve()
@@ -312,6 +319,10 @@ def main():
 
     november15 = ROOT / "sims-26-11-15"
     slabs = november15 / "slab_phases_3D" / "results_retry1"
+    if args.midplanes_only:
+        coexistence_midplanes(slabs, out)
+        return
+
     old_sweep = november15 / "kphi_vs_L1"
     interface(ROOT / "sims-26-10-12", out)
     phase_baseline(slabs, out)

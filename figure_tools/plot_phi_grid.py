@@ -1,4 +1,4 @@
-"""Plot composition and nematic directors for an L1/kphi sweep."""
+"""Plot a composition grid with nematic directors for L1 and kphi."""
 import argparse
 from pathlib import Path
 import re
@@ -100,6 +100,10 @@ def surface_sample(shape, points, seed=24):
     return np.unravel_index(selected, shape)
 
 
+def grid_director_settings(width):
+    return (300, 4) if width == 64 else (750, 10)
+
+
 def draw_plane(ax, phi, director=None, q=None, points=750, length=10, *,
                projection_exponent=1, max_length=None):
     im = ax.imshow(phi, origin="lower", cmap=PHI_CMAP, norm=PHI_NORM,
@@ -167,10 +171,12 @@ def main():
     parser.add_argument("--step", type=int)
     parser.add_argument("--output", type=Path)
     sampling = parser.add_mutually_exclusive_group()
-    sampling.add_argument("--director-points", type=int, help="Number of surface points per panel (default: 750)")
+    sampling.add_argument("--director-points", type=int,
+                          help="Points per panel (default: 300 for 64 cells wide, otherwise 750)")
     sampling.add_argument("--director-stride", type=int,
                           help="Legacy density setting, converted to a surface sample count")
-    parser.add_argument("--director-length", type=float, default=10)
+    parser.add_argument("--director-length", type=float,
+                        help="Length scale in cells (default: 4 for 64 cells wide, otherwise 10)")
     parser.add_argument("--no-directors", action="store_true")
     parser.add_argument("--dpi", type=int, default=250)
     args = parser.parse_args()
@@ -178,16 +184,18 @@ def main():
     results = args.results or (here / "results_256_retry1" if (here / "results_256_retry1").is_dir() else peer)
     if (args.director_points is not None and args.director_points < 1
             or args.director_stride is not None and args.director_stride < 1
-            or args.director_length <= 0 or args.dpi < 1):
+            or args.director_length is not None and args.director_length <= 0 or args.dpi < 1):
         parser.error("director count or stride, director length and dpi must be positive")
     xs, ys, paths, step = grid_runs(results, args.step)
-    points = args.director_points or 750
+    shape = read_fields(next(iter(paths.values())), "phi")["phi"].shape[-2:]
+    default_points, default_length = grid_director_settings(shape[1])
+    points = args.director_points or default_points
     if args.director_stride is not None:
-        shape = read_fields(next(iter(paths.values())), "phi")["phi"].shape[-2:]
         points = max(1, int(np.prod(shape)) // args.director_stride**2)
-    fig = composition_grid(xs, ys, paths, points, args.director_length,
+    fig = composition_grid(xs, ys, paths, points, args.director_length or default_length,
                            directors=not args.no_directors)
     output = args.output or results / f"phi_grid_{step}.png"
+    output.parent.mkdir(parents=True, exist_ok=True)
     fig.savefig(output, dpi=args.dpi)
     plt.close(fig)
     print(output.resolve())
